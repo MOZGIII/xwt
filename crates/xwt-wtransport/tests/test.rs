@@ -14,6 +14,10 @@ fn setup() -> color_eyre::eyre::Result<()> {
     INIT.get_or_try_init::<_, color_eyre::eyre::Error>(|| {
         tracing_subscriber::fmt::init();
         color_eyre::install()?;
+        // Expired test assets fail every TLS handshake; this stops early
+        // with a clear error instead, and makes the next build regenerate
+        // them.
+        xwt_test_assets::remove_if_stale()?;
         Ok(())
     })?;
     Ok(())
