@@ -601,6 +601,28 @@ impl xwt_core::stream::WriteAbort for SendStream {
     }
 }
 
+/// Extracts the stream error code from the rejection reason of a stream
+/// `closed` promise.
+///
+/// Returns an [`Error`] holding the reason when it carries no stream error
+/// code.
+fn stream_abort_error_code(value: JsValue) -> Result<xwt_core::stream::ErrorCode, Error> {
+    // Engines do not always reject with a `WebTransportError`: Safari rejects
+    // with a `DOMException` `AbortError` when the session closes, and Firefox
+    // with a plain `TypeError` when the peer resets the stream.
+    let error: web_wt_sys::WebTransportError = match value.dyn_into() {
+        Ok(error) => error,
+        Err(value) => return Err(Error(value)),
+    };
+    if error.source() != web_wt_sys::WebTransportErrorSource::Stream {
+        return Err(Error(error.into()));
+    }
+    let Some(code) = error.stream_error_code() else {
+        return Err(Error(error.into()));
+    };
+    Ok(code)
+}
+
 impl xwt_core::stream::WriteAborted for SendStream {
     type Error = Error;
 
@@ -612,16 +634,7 @@ impl xwt_core::stream::WriteAborted for SendStream {
                 debug_assert!(value.is_undefined());
                 Ok(0)
             }
-            Err(value) => {
-                let error: web_wt_sys::WebTransportError = value.dyn_into().unwrap();
-                if error.source() != web_wt_sys::WebTransportErrorSource::Stream {
-                    return Err(Error(error.into()));
-                }
-                let Some(code) = error.stream_error_code() else {
-                    return Err(Error(error.into()));
-                };
-                Ok(code)
-            }
+            Err(value) => stream_abort_error_code(value),
         }
     }
 }
@@ -715,16 +728,7 @@ impl xwt_core::stream::ReadAborted for RecvStream {
                 debug_assert!(value.is_undefined());
                 Ok(0)
             }
-            Err(value) => {
-                let error: web_wt_sys::WebTransportError = value.dyn_into().unwrap();
-                if error.source() != web_wt_sys::WebTransportErrorSource::Stream {
-                    return Err(Error(error.into()));
-                }
-                let Some(code) = error.stream_error_code() else {
-                    return Err(Error(error.into()));
-                };
-                Ok(code)
-            }
+            Err(value) => stream_abort_error_code(value),
         }
     }
 }
