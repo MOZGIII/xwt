@@ -320,8 +320,10 @@ impl xwt_core::session::datagram::ReceiveInto for Connection {
 
     async fn receive_datagram_into(&self, buf: &mut [u8]) -> Result<usize, Self::Error> {
         let datagram = self.0.receive_datagram().await?;
-        let len = datagram.len();
-        buf[..len].copy_from_slice(&datagram);
+        // A datagram that does not fit is truncated to the buffer length, the
+        // same way the web driver handles it.
+        let len = datagram.len().min(buf.len());
+        buf[..len].copy_from_slice(&datagram[..len]);
         Ok(len)
     }
 }
