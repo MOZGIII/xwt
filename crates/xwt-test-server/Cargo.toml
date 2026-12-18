@@ -19,11 +19,19 @@ required-features = ["bin"]
 [features]
 default = ["bin"]
 
-bin = ["dep:color-eyre", "dep:envfury", "dep:tracing-subscriber", "tokio/macros", "wtransport/ring"]
+bin = [
+  "dep:color-eyre",
+  "dep:envfury",
+  "dep:tracing-subscriber",
+  "dep:xwt-test-assets-build",
+  "tokio/macros",
+  "wtransport/ring",
+]
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 xwt-cert-fingerprint = { version = "0.2", path = "../xwt-cert-fingerprint" }
 xwt-test-assets = { version = "0.2", path = "../xwt-test-assets" }
+xwt-test-assets-build = { version = "0.4", path = "../xwt-test-assets-build", optional = true }
 
 color-eyre = { version = "0.6", optional = true }
 envfury = { version = "0.2", optional = true }
