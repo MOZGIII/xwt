@@ -7,6 +7,7 @@ pub mod closed_uni_stream;
 pub mod connect_rejected;
 pub mod datagrams;
 pub mod datagrams_read_into;
+pub mod datagrams_read_into_short_buf;
 pub mod finished_bi_read_stream;
 pub mod large_payload;
 pub mod multiple_streams;
