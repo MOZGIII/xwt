@@ -232,6 +232,21 @@ async fn accept_bi_stream() {
 }
 
 #[wasm_bindgen_test]
+async fn accept_bi_stream_twice() {
+    setup();
+
+    let endpoint = test_endpoint();
+
+    xwt_tests::tests::accept_bi_stream::run_n(
+        endpoint,
+        xwt_tests::consts::ECHO_OPEN_BI_TWICE_SERVER_URL,
+        2,
+    )
+    .await
+    .unwrap();
+}
+
+#[wasm_bindgen_test]
 async fn closed_uni_stream() {
     setup();
 

@@ -94,6 +94,9 @@ pub struct Session {
     /// The datagrams state for this session.
     pub datagrams: Datagrams,
 
+    /// The readers of the incoming streams for this session.
+    pub incoming_streams: IncomingStreams,
+
     /// Whether to close the session on drop.
     pub close_on_drop: bool,
 }
@@ -102,9 +105,11 @@ impl Session {
     /// Construct a new session from a [`web_wt_sys::WebTransport`].
     pub fn new(transport: web_wt_sys::WebTransport) -> Self {
         let datagrams = Datagrams::from_transport(&transport);
+        let incoming_streams = IncomingStreams::from_transport(&transport);
         Self {
             transport: Some(Rc::new(transport)),
             datagrams,
+            incoming_streams,
             close_on_drop: true,
         }
     }
@@ -133,7 +138,8 @@ impl Session {
         // Do not close the transport (we have taken it out anyway).
         self.close_on_drop = false;
 
-        // Drop the session to release the datagram readers/writers.
+        // Dropping the session releases the datagram and incoming stream
+        // readers/writers.
         drop(self);
 
         // Return the unwrapped transport.
@@ -257,6 +263,45 @@ impl Drop for Datagrams {
         if self.unlock_streams_on_drop {
             self.readable_stream_reader.release_lock();
             self.writable_stream_writer.release_lock();
+        }
+    }
+}
+
+/// Incoming streams hold the readers of the streams that the peer opens.
+#[derive(Debug)]
+pub struct IncomingStreams {
+    /// The reader of the incoming bidirectional streams.
+    pub bidirectional_reader: web_sys::ReadableStreamDefaultReader,
+
+    /// The reader of the incoming unidirectional streams.
+    pub unidirectional_reader: web_sys::ReadableStreamDefaultReader,
+
+    /// Whether to unlock the streams on drop.
+    pub unlock_streams_on_drop: bool,
+}
+
+impl IncomingStreams {
+    /// Creates an incoming streams state from the transport.
+    pub fn from_transport(transport: &web_wt_sys::WebTransport) -> Self {
+        // Each incoming streams readable admits only one reader at a time, so
+        // the readers are acquired once here and reused for every accept call.
+        Self {
+            bidirectional_reader: web_sys_stream_utils::get_reader(
+                transport.incoming_bidirectional_streams(),
+            ),
+            unidirectional_reader: web_sys_stream_utils::get_reader(
+                transport.incoming_unidirectional_streams(),
+            ),
+            unlock_streams_on_drop: true,
+        }
+    }
+}
+
+impl Drop for IncomingStreams {
+    fn drop(&mut self) {
+        if self.unlock_streams_on_drop {
+            self.bidirectional_reader.release_lock();
+            self.unidirectional_reader.release_lock();
         }
     }
 }
@@ -391,9 +436,7 @@ impl xwt_core::session::stream::AcceptBi for Session {
 
     async fn accept_bi(&self) -> Result<(Self::SendStream, Self::RecvStream), Self::Error> {
         let transport = self.transport_ref();
-        let incoming: web_sys::ReadableStream = transport.incoming_bidirectional_streams();
-        let reader: JsValue = incoming.get_reader().into();
-        let reader: web_sys::ReadableStreamDefaultReader = reader.into();
+        let reader = &self.incoming_streams.bidirectional_reader;
         let read_result = wasm_bindgen_futures::JsFuture::from(reader.read()).await?;
         let read_result: web_wt_sys::ReadableStreamReadResult<
             web_wt_sys::WebTransportBidirectionalStream,
@@ -429,9 +472,7 @@ impl xwt_core::session::stream::AcceptUni for Session {
 
     async fn accept_uni(&self) -> Result<Self::RecvStream, Self::Error> {
         let transport = self.transport_ref();
-        let incoming: web_sys::ReadableStream = transport.incoming_unidirectional_streams();
-        let reader: JsValue = incoming.get_reader().into();
-        let reader: web_sys::ReadableStreamDefaultReader = reader.into();
+        let reader = &self.incoming_streams.unidirectional_reader;
         let read_result = wasm_bindgen_futures::JsFuture::from(reader.read()).await?;
         let read_result: web_wt_sys::ReadableStreamReadResult<
             web_wt_sys::WebTransportReceiveStream,

@@ -155,6 +155,22 @@ async fn accept_bi_stream() -> color_eyre::eyre::Result<()> {
 }
 
 #[tokio::test]
+async fn accept_bi_stream_twice() -> color_eyre::eyre::Result<()> {
+    setup()?;
+
+    let endpoint = test_endpoint();
+
+    xwt_tests::tests::accept_bi_stream::run_n(
+        endpoint,
+        xwt_tests::consts::ECHO_OPEN_BI_TWICE_SERVER_URL,
+        2,
+    )
+    .await?;
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn closed_uni_stream() -> color_eyre::eyre::Result<()> {
     setup()?;
 
