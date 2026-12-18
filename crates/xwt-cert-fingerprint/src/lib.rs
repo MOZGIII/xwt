@@ -17,12 +17,16 @@ impl Rfc7469 {
     /// Compute RFC 7469 signature for the [`x509_cert::Certificate`].
     #[cfg(feature = "x509-cert")]
     pub fn compute_x509_cert(cert: &x509_cert::Certificate) -> alloc::string::String {
-        Self::compute_for_public_key_bytes(
-            cert.tbs_certificate()
-                .subject_public_key_info()
-                .subject_public_key
-                .raw_bytes(),
-        )
+        use sha2::Digest;
+        use x509_cert::der::Encode;
+
+        let mut digest = DigestDerWriter(sha2::Sha256::new());
+        cert.tbs_certificate()
+            .subject_public_key_info()
+            .encode(&mut digest)
+            .unwrap();
+        let DigestDerWriter(digest) = digest;
+        Self::encode_digest(digest)
     }
 
     /// Compute RFC 7469 signature for the [`rustls_pki_types::TrustAnchor`].
@@ -30,17 +34,67 @@ impl Rfc7469 {
     pub fn compute_rustls_pki_types(
         cert: &rustls_pki_types::TrustAnchor<'_>,
     ) -> alloc::string::String {
-        Self::compute_for_public_key_bytes(&cert.subject_public_key_info)
+        use sha2::Digest;
+
+        // The trust anchor holds the contents of the `SubjectPublicKeyInfo`
+        // without its outer `SEQUENCE` tag and length, so they are hashed
+        // first to cover the whole DER encoding.
+        let contents: &[u8] = &cert.subject_public_key_info;
+        let mut digest = sha2::Sha256::new();
+        digest.update([DER_SEQUENCE_TAG]);
+        update_with_der_length(&mut digest, contents.len());
+        digest.update(contents);
+        Self::encode_digest(digest)
     }
 
-    /// Compute RFC 7469 signature for the given public key bytes.
+    /// Computes the RFC 7469 signature for the DER-encoded
+    /// `SubjectPublicKeyInfo`.
+    pub fn compute_for_spki_der(spki_der: &[u8]) -> alloc::string::String {
+        use sha2::Digest;
+
+        Self::encode_digest(sha2::Sha256::new_with_prefix(spki_der))
+    }
+
+    /// Computes the RFC 7469 signature for the given bytes.
+    ///
+    /// The bytes must be the DER-encoded `SubjectPublicKeyInfo`, not the bare
+    /// public key.
+    #[deprecated = "use `compute_for_spki_der`, which names the expected input"]
     pub fn compute_for_public_key_bytes(public_key_bytes: &[u8]) -> alloc::string::String {
+        Self::compute_for_spki_der(public_key_bytes)
+    }
+
+    /// Encodes the finished SHA-256 digest as an RFC 7469 pin value.
+    fn encode_digest(digest: sha2::Sha256) -> alloc::string::String {
         use base64::Engine;
         use sha2::Digest;
 
-        let digest = sha2::Sha256::digest(public_key_bytes);
-        base64::engine::general_purpose::STANDARD.encode(digest)
+        base64::engine::general_purpose::STANDARD.encode(digest.finalize())
     }
+}
+
+/// The DER tag of a constructed `SEQUENCE`.
+#[cfg(all(feature = "alloc", feature = "rustls-pki-types"))]
+const DER_SEQUENCE_TAG: u8 = 0x30;
+
+/// Feeds the DER encoding of the given content length into the digest.
+#[cfg(all(feature = "alloc", feature = "rustls-pki-types"))]
+fn update_with_der_length(digest: &mut sha2::Sha256, len: usize) {
+    use sha2::Digest;
+
+    if len < 0x80 {
+        // Short form: the length itself.
+        digest.update([len as u8]);
+        return;
+    }
+
+    // Long form: the number of length bytes, then the big-endian length
+    // without leading zero bytes.
+    let bytes = len.to_be_bytes();
+    let skip = bytes.iter().take_while(|byte| **byte == 0).count();
+    let bytes = &bytes[skip..];
+    digest.update([0x80 | bytes.len() as u8]);
+    digest.update(bytes);
 }
 
 /// Alloc-free writer of a der encoded data into the digest.
