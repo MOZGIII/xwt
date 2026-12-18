@@ -535,6 +535,27 @@ async fn finished_bi_read_stream() {
 }
 
 #[wasm_bindgen_test]
+async fn finished_trailing_data() {
+    setup();
+
+    let endpoint = test_endpoint();
+
+    xwt_tests::tests::finished_trailing_data::run(
+        endpoint,
+        xwt_tests::consts::ECHO_SERVER_URL,
+        |error| {
+            matches!(
+                error,
+                xwt_web::StreamFinishedError::TrailingData { first_byte, .. }
+                    if *first_byte == xwt_tests::tests::finished_trailing_data::TRAILING_BYTE
+            )
+        },
+    )
+    .await
+    .unwrap();
+}
+
+#[wasm_bindgen_test]
 async fn aborted_bi_read_stream_with_error() {
     setup();
 
