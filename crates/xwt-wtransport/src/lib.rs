@@ -52,18 +52,25 @@ impl xwt_core::endpoint::accept::Accepting for IncomingSession {
 impl xwt_core::endpoint::accept::Request for SessionRequest {
     type Session = Connection;
     type OkError = wtransport::error::ConnectionError;
-    type CloseError = std::convert::Infallible;
+    type CloseError = RequestCloseError;
 
     async fn ok(self) -> Result<Self::Session, Self::OkError> {
         self.0.accept().await.map(Connection)
     }
 
     async fn close(self, status: u16) -> Result<(), Self::CloseError> {
-        debug_assert!(
-            status == 404,
-            "wtransport driver only supports closing requests with 404 status code"
-        );
-        self.0.not_found().await;
+        // `wtransport` only offers dedicated methods for these status codes.
+        match status {
+            403 => self.0.forbidden().await,
+            404 => self.0.not_found().await,
+            429 => self.0.too_many_requests().await,
+            _ => {
+                return Err(RequestCloseError::UnsupportedStatus {
+                    status,
+                    request: self,
+                })
+            }
+        }
         Ok(())
     }
 }
