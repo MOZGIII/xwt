@@ -284,14 +284,13 @@ impl xwt_core::stream::Finished for RecvStream {
     type Error = StreamFinishedError;
 
     async fn finished(mut self) -> Result<(), Self::Error> {
-        let byte = 0;
-        let buf: &mut [u8] = &mut [byte];
-        match self.0.read(buf).await {
+        let mut buf = [0u8; 1];
+        match self.0.read(&mut buf).await {
             Ok(None) => Ok(()),
             Ok(Some(val)) => match NonZeroUsize::new(val) {
                 None => unreachable!(), // we know we pass a non-zero-sized buffer; should be impossible
                 Some(_) => Err(StreamFinishedError::TrailingData {
-                    first_byte: byte,
+                    first_byte: buf[0],
                     stream: self,
                 }),
             },
