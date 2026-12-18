@@ -2,7 +2,7 @@
 
 use wasm_bindgen::JsCast as _;
 
-use crate::{Error, StreamReadError, StreamWriteError};
+use crate::{Error, StreamFinishedError, StreamReadError, StreamWriteError};
 
 impl xwt_core::stream::ErrorAsErrorCode for Error {
     fn as_error_code(&self) -> Option<xwt_core::stream::ErrorCode> {
@@ -29,6 +29,15 @@ impl xwt_core::stream::ErrorAsErrorCode for StreamWriteError {
         match self {
             Self::ZeroSizeWriteBuffer => None,
             Self::Write(error) => error.as_error_code(),
+        }
+    }
+}
+
+impl xwt_core::stream::ErrorAsErrorCode for StreamFinishedError {
+    fn as_error_code(&self) -> Option<xwt_core::stream::ErrorCode> {
+        match self {
+            Self::Read(error) => error.as_error_code(),
+            Self::TrailingData { .. } => None,
         }
     }
 }
