@@ -12,6 +12,12 @@ static_assertions::assert_impl_all!(xwt_wtransport::Session: xwt_core::base::Ses
 fn setup() -> color_eyre::eyre::Result<()> {
     static INIT: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     INIT.get_or_try_init::<_, color_eyre::eyre::Error>(|| {
+        // Expired test assets fail every TLS handshake; this stops early
+        // with a clear error instead, and makes the next build regenerate
+        // them.
+        // An error leaves the cell empty, so every test runs this again; it
+        // has to come before the global installs, which panic the second time.
+        xwt_test_assets::remove_if_stale()?;
         tracing_subscriber::fmt::init();
         color_eyre::install()?;
         Ok(())
