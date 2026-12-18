@@ -340,6 +340,7 @@ impl Drop for SendStream {
 }
 
 /// Recv the data from a WebTransport stream.
+#[derive(Debug)]
 pub struct RecvStream {
     /// The WebTransport instance.
     pub transport: Rc<web_wt_sys::WebTransport>,
@@ -654,16 +655,51 @@ impl xwt_core::stream::Finish for SendStream {
     }
 }
 
-impl xwt_core::stream::Finished for RecvStream {
-    type Error = Error;
+/// The error that occurs when stream is expected to be finished.
+#[derive(Debug, thiserror::Error)]
+pub enum StreamFinishedError {
+    /// The read from the stream failed.
+    #[error("stream read: {0}")]
+    Read(StreamReadError),
 
-    async fn finished(self) -> Result<(), Self::Error> {
-        wasm_bindgen_futures::JsFuture::from(self.reader.inner.closed())
+    /// The stream was expected to have no data,
+    /// but it actually had some trailing data.
+    #[error(
+        "the stream was expected to be finished but it had more data (first byte: {first_byte:02x?})"
+    )]
+    TrailingData {
+        /// The first byte of the data leftovers.
+        /// You may choose to try reading the data further - in which case
+        /// prepend this byte to the rest of the data.
+        first_byte: u8,
+
+        /// The recv stream that was expected to finish.
+        stream: RecvStream,
+    },
+}
+
+impl xwt_core::stream::Finished for RecvStream {
+    type Error = StreamFinishedError;
+
+    async fn finished(mut self) -> Result<(), Self::Error> {
+        // A read, unlike the reader `closed` promise, completes while
+        // the stream still has unread data, including the leftovers of
+        // a previously read chunk that the reader keeps on the Rust side, so
+        // the trailing data is reported instead of waiting for it to be
+        // consumed.
+        let mut buf = [0u8; 1];
+        let read = self
+            .reader
+            .read_into(&mut buf)
             .await
-            .map(|val| {
-                debug_assert!(val.is_undefined());
-            })
-            .map_err(Error::from)
+            .map_err(|error| StreamFinishedError::Read(error.into()))?;
+        if read == 0 {
+            return Ok(());
+        }
+        Err(StreamFinishedError::TrailingData {
+            first_byte: buf[0],
+            stream: self,
+        })
     }
 }
 
