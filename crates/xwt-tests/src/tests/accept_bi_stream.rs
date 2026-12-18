@@ -27,10 +27,40 @@ where
     Endpoint::Connecting: std::fmt::Debug,
     ConnectSessionFor<Endpoint>: xwt_core::session::stream::AcceptBi + std::fmt::Debug,
 {
+    run_n(endpoint, url, 1).await
+}
+
+/// Accepts the given number of bidirectional streams in a row from the same
+/// session, and checks that each of them echoes the data back.
+pub async fn run_n<Endpoint>(
+    endpoint: Endpoint,
+    url: &str,
+    streams: usize,
+) -> Result<(), Error<Endpoint>>
+where
+    Endpoint: xwt_core::endpoint::Connect + std::fmt::Debug,
+    Endpoint::Connecting: std::fmt::Debug,
+    ConnectSessionFor<Endpoint>: xwt_core::session::stream::AcceptBi + std::fmt::Debug,
+{
     let session = crate::utils::connect(&endpoint, url)
         .await
         .map_err(Error::Connect)?;
 
+    for _ in 0..streams {
+        accept_and_echo::<Endpoint>(&session).await?;
+    }
+
+    Ok(())
+}
+
+async fn accept_and_echo<Endpoint>(
+    session: &ConnectSessionFor<Endpoint>,
+) -> Result<(), Error<Endpoint>>
+where
+    Endpoint: xwt_core::endpoint::Connect + std::fmt::Debug,
+    Endpoint::Connecting: std::fmt::Debug,
+    ConnectSessionFor<Endpoint>: xwt_core::session::stream::AcceptBi + std::fmt::Debug,
+{
     let (mut send_stream, mut recv_stream) =
         session.accept_bi().await.map_err(Error::AcceptBiStream)?;
 
