@@ -2111,6 +2111,7 @@ dependencies = [
  "rustls-pki-types",
  "sha2",
  "x509-cert",
+ "xwt-cert-fingerprint",
 ]
 
 [[package]]
