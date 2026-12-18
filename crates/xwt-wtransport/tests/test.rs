@@ -407,3 +407,25 @@ async fn abort_bi_send_stream() -> color_eyre::eyre::Result<()> {
 
     Ok(())
 }
+
+#[tokio::test]
+async fn finished_trailing_data() -> color_eyre::eyre::Result<()> {
+    setup()?;
+
+    let endpoint = test_endpoint();
+
+    xwt_tests::tests::finished_trailing_data::run(
+        endpoint,
+        xwt_tests::consts::ECHO_SERVER_URL,
+        |error| {
+            matches!(
+                error,
+                xwt_wtransport::StreamFinishedError::TrailingData { first_byte, .. }
+                    if *first_byte == xwt_tests::tests::finished_trailing_data::TRAILING_BYTE
+            )
+        },
+    )
+    .await?;
+
+    Ok(())
+}
