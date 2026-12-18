@@ -429,3 +429,38 @@ async fn finished_trailing_data() -> color_eyre::eyre::Result<()> {
 
     Ok(())
 }
+
+#[tokio::test]
+async fn request_close_status() -> color_eyre::eyre::Result<()> {
+    setup()?;
+
+    let identity = wtransport::tls::Identity::new(
+        wtransport::tls::CertificateChain::single(wtransport::tls::Certificate::from_der(
+            xwt_test_assets::CERT.to_vec(),
+        )?),
+        wtransport::tls::PrivateKey::from_der_pkcs8(xwt_test_assets::KEY.to_vec()),
+    );
+    let server_config = wtransport::ServerConfig::builder()
+        .with_bind_address("127.0.0.1:0".parse()?)
+        .with_identity(identity)
+        .build();
+    let server = xwt_wtransport::Endpoint(wtransport::Endpoint::server(server_config)?);
+    let port = server.0.local_addr()?.port();
+
+    xwt_tests::tests::request_close_status::run(
+        server,
+        test_endpoint(),
+        &format!("https://127.0.0.1:{port}/"),
+        42,
+        |error| match error {
+            xwt_wtransport::RequestCloseError::UnsupportedStatus {
+                status: 42,
+                request,
+            } => Some(request),
+            _ => None,
+        },
+    )
+    .await?;
+
+    Ok(())
+}

@@ -105,6 +105,22 @@ pub enum StreamWriteError {
     Write(wtransport::error::StreamWriteError),
 }
 
+/// The error that occurs when closing a session request.
+#[derive(Debug, thiserror::Error)]
+pub enum RequestCloseError {
+    /// The driver cannot reject the request with the given status code; only
+    /// `403`, `404` and `429` are supported.
+    #[error("closing a session request with status {status} is not supported")]
+    UnsupportedStatus {
+        /// The requested status code.
+        status: u16,
+
+        /// The session request, still pending, so it can be closed with
+        /// a supported status code or accepted instead.
+        request: SessionRequest,
+    },
+}
+
 /// The error that occurs when stream is expected to be finished.
 #[derive(Debug, thiserror::Error)]
 pub enum StreamFinishedError {
