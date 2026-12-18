@@ -60,7 +60,7 @@ async fn handle(
     let session_request: &wtransport::endpoint::SessionRequest = &request.0;
     // Access the underlying type.
     if session_request.path() != "/" {
-        request.close(42).await?;
+        request.close(404).await?;
         return Ok(());
     }
 
