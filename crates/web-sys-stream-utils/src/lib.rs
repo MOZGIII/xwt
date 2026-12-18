@@ -81,6 +81,9 @@ pub async fn read_uint8array(
     Ok(Some(js_buf))
 }
 
+/// Reads from a BYOB reader into the given view.
+///
+/// Returns `None` once the stream is closed.
 pub async fn read_byob(
     reader: &web_sys::ReadableStreamByobReader,
     buf: js_sys::Uint8Array,
@@ -101,12 +104,15 @@ pub async fn read_byob(
     let fut = wasm_bindgen_futures::JsFuture::from(reader.read_with_array_buffer_view(&buf));
     let result = fut.await?;
     let result: crate::sys::ReadableStreamByobReaderValue = result.into();
-    let value = result.value();
 
-    let Some(js_buf) = value else {
-        if result.is_done() {
-            return Ok(None);
-        }
+    // A BYOB read on a closed stream resolves with `done` set and
+    // a zero-length view over the passed buffer rather than with no view, so
+    // `done` decides the end of the stream, not the presence of the view.
+    if result.is_done() {
+        return Ok(None);
+    }
+
+    let Some(js_buf) = result.value() else {
         unreachable!("no value and we are also not done, this should be impossible");
     };
 
