@@ -9,6 +9,7 @@ pub mod datagrams;
 pub mod datagrams_read_into;
 pub mod datagrams_read_into_short_buf;
 pub mod finished_bi_read_stream;
+pub mod finished_trailing_data;
 pub mod large_payload;
 pub mod multiple_streams;
 pub mod read_resize_buf;
