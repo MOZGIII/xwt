@@ -34,6 +34,20 @@ fn is_firefox() -> bool {
     user_agent().contains("Firefox")
 }
 
+/// Detect the Firefox major version from the user agent string.
+///
+/// Returns `None` on the other browsers. Used to skip the tests that exercise
+/// the WebTransport behaviors that only the older Firefox versions do not
+/// implement properly.
+fn firefox_major_version() -> Option<u32> {
+    let user_agent = user_agent();
+    let rest = user_agent.split("Firefox/").nth(1)?;
+    rest.split(|c: char| !c.is_ascii_digit())
+        .next()?
+        .parse()
+        .ok()
+}
+
 /// Detect Safari from the user agent string.
 ///
 /// Used to skip the tests that exercise the WebTransport behaviors that
@@ -389,16 +403,16 @@ async fn closed_bi_send_stream() {
 async fn closed_bi_send_stream_with_error() {
     setup();
 
-    if is_firefox() {
-        // Firefox rejects the reads on a stream that got a `RESET_STREAM`
-        // with a generic `TypeError: Error in input stream` instead of
-        // a `WebTransportError` carrying the `streamErrorCode`, so there is
-        // no error code to observe.
+    if firefox_major_version().is_some_and(|version| version < 160) {
+        // Firefox before 160 rejects the reads on a stream that got
+        // a `RESET_STREAM` with a generic `TypeError: Error in input stream`
+        // instead of a `WebTransportError` carrying the `streamErrorCode`, so
+        // there is no error code to observe. Firefox 160 passes this test.
         // See:
         // - <https://bugzilla.mozilla.org/show_bug.cgi?id=2009530>
         // - <https://bugzilla.mozilla.org/show_bug.cgi?id=2009593>
         console_log!(
-            "skipping this test on Firefox: RESET_STREAM error code is not exposed to reads"
+            "skipping this test on Firefox before 160: RESET_STREAM error code is not exposed to reads"
         );
         return;
     }
