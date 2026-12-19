@@ -2364,6 +2364,7 @@ dependencies = [
  "wtransport",
  "xwt-cert-fingerprint",
  "xwt-test-assets",
+ "xwt-test-assets-build",
 ]
 
 [[package]]
@@ -2414,6 +2415,7 @@ dependencies = [
  "xwt-cert-fingerprint",
  "xwt-core",
  "xwt-test-assets",
+ "xwt-test-assets-build",
  "xwt-tests",
 ]
 
