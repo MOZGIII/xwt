@@ -58,6 +58,26 @@ fn is_safari() -> bool {
     user_agent.contains("Safari") && !user_agent.contains("Chrome")
 }
 
+/// Detects the Safari major and minor version from the user agent string.
+///
+/// Returns `None` on the other browsers. Used to skip the tests that exercise
+/// the WebTransport behaviors that only the older Safari versions do not
+/// implement properly.
+fn safari_version() -> Option<(u32, u32)> {
+    if !is_safari() {
+        return None;
+    }
+    let user_agent = user_agent();
+    let version = user_agent.split("Version/").nth(1)?;
+    let mut parts = version
+        .split(|c: char| !c.is_ascii_digit() && c != '.')
+        .next()?
+        .split('.');
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts.next()?.parse().ok()?;
+    Some((major, minor))
+}
+
 fn test_endpoint() -> xwt_web::Endpoint {
     let digest = xwt_cert_fingerprint::Sha256::compute_for_der(xwt_test_assets::CERT);
     console_log!("certificate sha256 digest: {digest}");
@@ -491,6 +511,18 @@ async fn uni_streams() {
 #[wasm_bindgen_test]
 async fn connect_rejected() {
     setup();
+
+    if safari_version().is_some_and(|version| version < (27, 3)) {
+        // Safari before 27.3 intermittently settles neither the `ready` nor
+        // the `closed` promise when the server refuses the session, so
+        // waiting for the connect to fail sometimes hangs forever.
+        // This matches a WebKit bug that is fixed in Safari 27.3:
+        // - <https://bugs.webkit.org/show_bug.cgi?id=320424>
+        console_log!(
+            "skipping this test on Safari before 27.3: a refused session may never settle"
+        );
+        return;
+    }
 
     let endpoint = test_endpoint();
 

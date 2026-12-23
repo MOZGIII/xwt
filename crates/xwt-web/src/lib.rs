@@ -60,9 +60,11 @@ impl xwt_core::endpoint::connect::Connecting for Connecting {
         // Wait for whichever of the two settles first.
         //
         // Waiting on `ready` alone is not enough: Safari does not reliably
-        // settle it when the session fails to establish, while `closed` does
-        // settle in that case - so watching both keeps a refused session from
-        // hanging forever.
+        // settle it when the session fails to establish, while `closed` may
+        // still settle in that case.
+        // Safari can also leave both pending, in which case this wait never
+        // completes:
+        // - <https://bugs.webkit.org/show_bug.cgi?id=320424>
         let ready = transport.ready();
         let closed = transport.closed();
         let candidates = js_sys::Array::of2(&ready, &closed);
