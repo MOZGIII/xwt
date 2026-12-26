@@ -14,6 +14,7 @@ pub mod large_payload;
 pub mod multiple_streams;
 pub mod read_resize_buf;
 pub mod read_small_buf;
+pub mod request_close_status;
 pub mod session_drop;
 pub mod streams;
 pub mod tokio_io;
