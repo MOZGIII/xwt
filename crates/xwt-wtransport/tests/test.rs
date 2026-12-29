@@ -34,9 +34,16 @@ fn test_endpoint() -> xwt_wtransport::Endpoint<wtransport::endpoint::endpoint_si
     let digest = xwt_cert_fingerprint::Sha256::compute_for_der(xwt_test_assets::CERT);
     tracing::info!("certificate sha256 digest: {digest}");
 
-    let mut tls_config = wtransport::tls::rustls::ClientConfig::builder()
-        .with_root_certificates(root_store)
-        .with_no_client_auth();
+    // `rustls` only picks a default provider when exactly one is compiled in,
+    // and other crates in the workspace can enable more of them.
+    let provider = wtransport::tls::rustls::crypto::ring::default_provider();
+
+    let mut tls_config =
+        wtransport::tls::rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(provider))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(root_store)
+            .with_no_client_auth();
 
     tls_config.alpn_protocols = vec!["h3".into()];
 

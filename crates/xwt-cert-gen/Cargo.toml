@@ -11,7 +11,7 @@ Useful for generating certificate. Also usable without xwt.
 repository = "https://github.com/MOZGIII/xwt"
 
 [package.metadata.cargo-shear]
-ignored = ["sha2", "p256", "spki", "rand", "getrandom"]
+ignored = ["sha2", "spki", "rand", "getrandom"]
 
 [dependencies]
 der = { version = "0.8", default-features = false, features = ["alloc"] }
@@ -23,5 +23,5 @@ thiserror = "2"
 x509-cert = { version = "0.3", default-features = false, features = ["pem", "builder", "std"] }
 
 [dev-dependencies]
-p256 = { version = "0.14", features = ["ecdsa"] }
+ml-dsa = "0.1"
 rand = { version = "0.10" }
