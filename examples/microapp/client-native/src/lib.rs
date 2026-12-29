@@ -2,17 +2,18 @@
 
 #![cfg(not(target_family = "wasm"))]
 
+mod cert_hash;
+
+use std::sync::Arc;
+
+use wtransport::tls::rustls;
 use xwt_core::prelude::*;
 
 /// The main entrypoint.
 pub async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let server_cert_hash = xwt_cert_fingerprint::Sha256::compute_for_der(xwt_test_assets::CERT);
-
     let cfg = xwt_wtransport::wtransport::ClientConfig::builder()
         .with_bind_default()
-        .with_server_certificate_hashes([wtransport::tls::Sha256Digest::new(
-            server_cert_hash.into_inner(),
-        )])
+        .with_custom_tls(tls_config()?)
         .build();
     let endpoint = xwt_wtransport::wtransport::Endpoint::client(cfg)?;
     let endpoint = xwt_wtransport::Endpoint(endpoint);
@@ -45,4 +46,31 @@ pub async fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn chat_write(text: &str) {
     use std::io::Write as _;
     std::io::stdout().write_all(text.as_bytes()).unwrap()
+}
+
+/// Prepares the TLS config with the post-quantum key exchange.
+fn tls_config() -> Result<rustls::ClientConfig, rustls::Error> {
+    // The hybrid of X25519 and ML-KEM-768 is the only key exchange we offer, so
+    // the connection is either post-quantum or not established at all.
+    let provider = rustls::crypto::CryptoProvider {
+        kx_groups: vec![rustls::crypto::aws_lc_rs::kx_group::X25519MLKEM768],
+        ..rustls::crypto::aws_lc_rs::default_provider()
+    };
+
+    let provider = Arc::new(provider);
+
+    // The server certificate is self-signed, so we trust it by its hash.
+    let cert_verifier = cert_hash::CertHashVerifier {
+        hash: xwt_cert_fingerprint::Sha256::compute_for_der(xwt_test_assets::CERT),
+        provider: Arc::clone(&provider),
+    };
+
+    let mut tls_config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_protocol_versions(&[&rustls::version::TLS13])?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(cert_verifier))
+        .with_no_client_auth();
+    tls_config.alpn_protocols = vec![wtransport::tls::WEBTRANSPORT_ALPN.to_vec()];
+
+    Ok(tls_config)
 }

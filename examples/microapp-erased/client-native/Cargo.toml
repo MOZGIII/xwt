@@ -19,4 +19,5 @@ xwt-test-assets = { path = "../../../crates/xwt-test-assets", default-features =
 
 # The rest of the dependencies.
 rand = "0.10"
-wtransport = { version = "0.7", default-features = false, features = ["ring"] }
+wtransport = { version = "0.7", default-features = false, features = ["aws-lc-rs"] }
+x509-cert = { version = "0.3", default-features = false }
