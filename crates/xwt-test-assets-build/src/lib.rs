@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use p256::pkcs8::{
+use p384::pkcs8::{
     der::{Encode, EncodePem},
     EncodePrivateKey,
 };
@@ -22,16 +22,16 @@ pub fn generate() -> Vec<(&'static str, AnyBytes)> {
     let params =
         xwt_cert_gen::Params::new("xwt-test-certificate", &["localhost", "127.0.0.1", "::1"]);
 
-    use p256::elliptic_curve::Generate as _;
-    let key = p256::SecretKey::generate_from_rng(&mut rand::rng());
-    let key = p256::ecdsa::SigningKey::from(key);
+    use p384::elliptic_curve::Generate as _;
+    let key = p384::SecretKey::generate_from_rng(&mut rand::rng());
+    let key = p384::ecdsa::SigningKey::from(key);
     let cert = params
-        .self_signed::<_, p256::ecdsa::DerSignature>(&key)
+        .self_signed::<_, p384::ecdsa::DerSignature>(&key)
         .unwrap();
 
-    let key: p256::SecretKey = key.into();
+    let key: p384::SecretKey = key.into();
 
-    let line_ending = p256::pkcs8::LineEnding::LF;
+    let line_ending = p384::pkcs8::LineEnding::LF;
 
     let generated_at = time::UtcDateTime::now();
     let generated_at_string = generated_at
