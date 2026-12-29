@@ -1878,7 +1878,7 @@ dependencies = [
 
 [[package]]
 name = "web-sys-stream-utils"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
@@ -2105,7 +2105,7 @@ dependencies = [
 
 [[package]]
 name = "xwt-cert-fingerprint"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.23.1",
  "rustls-pki-types",
@@ -2143,7 +2143,7 @@ dependencies = [
 
 [[package]]
 name = "xwt-erased"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "static_assertions",
  "tracing",
@@ -2335,14 +2335,14 @@ dependencies = [
 
 [[package]]
 name = "xwt-test-assets"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "xwt-test-assets-build",
 ]
 
 [[package]]
 name = "xwt-test-assets-build"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "p256",
  "rand",
@@ -2352,7 +2352,7 @@ dependencies = [
 
 [[package]]
 name = "xwt-test-server"
-version = "0.7.9"
+version = "0.8.0"
 dependencies = [
  "color-eyre",
  "envfury",
@@ -2368,7 +2368,7 @@ dependencies = [
 
 [[package]]
 name = "xwt-tests"
-version = "0.14.1"
+version = "0.14.2"
 dependencies = [
  "constcat",
  "thiserror",
@@ -2380,7 +2380,7 @@ dependencies = [
 
 [[package]]
 name = "xwt-web"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "js-sys",
  "static_assertions",
@@ -2402,7 +2402,7 @@ dependencies = [
 
 [[package]]
 name = "xwt-wtransport"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "color-eyre",
  "static_assertions",
