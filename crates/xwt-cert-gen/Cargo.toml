@@ -11,7 +11,7 @@ Useful for generating certificate. Also usable without xwt.
 repository = "https://github.com/MOZGIII/xwt"
 
 [package.metadata.cargo-shear]
-ignored = ["sha2", "spki", "rand", "getrandom"]
+ignored = ["sha2", "spki", "getrandom"]
 
 [dependencies]
 der = { version = "0.8", default-features = false, features = ["alloc"] }
