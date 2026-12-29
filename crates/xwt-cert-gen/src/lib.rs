@@ -72,17 +72,18 @@ impl Params<'_> {
     ///   valid_days_after: 14,
     /// };
     ///
-    /// // Using `p256` crate to create a NIST P-256 secret key.
-    /// use p256::elliptic_curve::Generate as _;
-    /// let key = p256::SecretKey::generate_from_rng(&mut rand::rng());
-    ///
-    /// // Prepare ECDSA/P-256 signing key.
-    /// let key = p256::ecdsa::SigningKey::from(key);
+    /// // Using `ml-dsa` crate to create a post-quantum ML-DSA-65 signing key.
+    /// //
+    /// // Browsers, such as Chrome and Firefox, reject ML-DSA certificates passed
+    /// // via `serverCertificateHashes`; an ECDSA key, such as the one from
+    /// // the `p384` crate, works there.
+    /// use ml_dsa::Generate as _;
+    /// let key = ml_dsa::SigningKey::<ml_dsa::MlDsa65>::generate_from_rng(&mut rand::rng());
     ///
     /// // Create a new self-signed certificate - a certificate containing
     /// // the public component of this key and signed by this same very key.
     /// let cert = params
-    ///   .self_signed::<_, p256::ecdsa::DerSignature>(&key)
+    ///   .self_signed::<_, ml_dsa::Signature<ml_dsa::MlDsa65>>(&key)
     ///   .unwrap();
     /// ```
     pub fn self_signed<Key, Signature>(&self, key: &Key) -> Result<x509_cert::Certificate, Error>
